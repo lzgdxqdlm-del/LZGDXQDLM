@@ -1,78 +1,82 @@
-# Rui-Yi Zhu's Personal Webpage
+# Rui-Yi Zhu
 
-## 1. Basic Information
+**Third-Year Undergraduate Student | Department of Life Sciences | National Taiwan Ocean University**
 
-- Name: Rui-Yi Zhu
+## 01 About Me
 
-- Department & Year: Junior year (third year of university), Department of Life Science and Biotechnology
+Hello! I'm Rui-Yi Zhu, from Taipei, and currently a third-year undergraduate student in the Department of Life Sciences at National Taiwan Ocean University.
 
-- University: National Taiwan Ocean University
+I have a broad interest in life sciences, particularly molecular biology, cell biology, and marine biology. I am curious about gene regulation and the molecular mechanisms underlying biological processes.
 
-- Hometown: Taipei
+I am currently involved in laboratory research on carbon-based materials, exploring the relationships between material preparation conditions and their potential biological activities. I am also learning to use R for experimental data organization, analysis, and visualization.
 
-- Email: lzgdxqdlm@gmail.com
+Beyond academics, I enjoy water sports, music, reading, movies, and exploring different fields of interest, including esoteric traditions.
 
-- GitHub:
+## 02 Academic Interests
 
-- ![Personal photo](image/image1.jpeg)
+**1. Molecular Biology**
 
-  Personal Photo: Please insert a photo suitable for public viewing here (optional).
+Interested in gene regulation, molecular mechanisms, and how genetic information contributes to biological processes.
 
-## 2. About Me
+**2. Cell Biology**
 
-Hello everyone! My name is Rui-yi Zhu, and I am a third-year student in the Department of Life Science and Biotechnology at National Taiwan Ocean University. I am particularly interested in marine biology and molecular biology. I enjoy learning how genes work and how molecular mechanisms influence living organisms. Through laboratory work, I have gained experience in conducting experiments and analyzing results. I am currently learning R and hope to use programming to explore biological data and answer research questions.
+Interested in cellular structures, functions, and the biological processes occurring within cells.
 
-## 3. Interests
+**3. Marine Biology**
 
-- 🏊 Sports: Swimming, Pilates
+Fascinated by marine environments and organisms, with an interest in exploring marine ecosystems and their unique biological mechanisms.
 
-- 🎧 Music: R&B, Rap, British folk music
+## 03 Personal Interests
 
-- 📚 Leisure: Reading (Keigo Higashino, Agatha Christie), Movies
+### Sports | Water Sports & Mind–Body Exercise
 
-- 🧬 Learning: Molecular Biology, Marine Biology
+- **Water Sports:** Swimming, Diving, Sailing, Stand-Up Paddleboarding (SUP), Canoeing
+- **Mind–Body Exercise:** Yoga, Pilates
 
-## 4. Skills
+### Music
 
-| Skill | Current Level | What I can do |
-| --- | --- | --- |
-| Python  | Beginner      | Variables, if, for, function    |
-| GitHub  | Beginner      | Create repository, commit, push |
-| English | Intermediate  | Read English teaching materials |
+- R&B
+- Rap
+- British Folk Music
 
-## 5. Projects
+### Reading
 
-### Project 1 \| My First Python Program
+- Keigo Higashino
+- Agatha Christie
 
-This is my first Python mini-project completed in class. I learned how to use variables, input data, and display the results on the screen.
+### Esotericism
 
-GitHub Link: https://github.com/your-account/your-project
+**Main Interests**
+- BaZi (Four Pillars of Destiny)
+- Zi Wei Dou Shu (Purple Star Astrology)
+- Sukuyō Astrology
+- Tarot
+- Western Astrology
 
-### Project 2 \| (Fill in by yourself)
+**Other Systems of Interest**
+- Xiao Liu Ren
+- Eight Trigrams (Ba Gua)
+- Numerology
+- Oracle Cards
+- Lenormand
 
-Project Content: \_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_
+### Others
 
-GitHub Link: \_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_
+- Movies
 
-## 6. Goals
+## 04 Research & Projects
 
-- Learn basic Python programming.
+### Laboratory Research
 
-- Learn to use Git and GitHub to manage my own projects.
+Currently participating in undergraduate research involving the preparation of carbon-based materials and preliminary evaluation of their antibacterial activity, while gaining experience in experimental design, material quantification, and biological data analysis.
 
-- Create my first personal website.
+### R Programming & Data Analysis
 
-- Apply programming to my professional field in the future.
+Learning to use R and R Markdown for data processing, scientific visualization, and research reporting.
 
-## 7. Contact
+Additional course projects will be shared upon completion and approval for public release.
 
-- Email: student@example.com
+## 05 Contact
 
-- GitHub: https://github.com/your-account
-
-- Other public links (optional): LinkedIn / Personal Portfolio / Social Media
-
-## 8. A Note to My Future Self
-
-I hope that when I look back at this webpage a year from now, I will have learned more programming skills and completed more of my own projects.  
-Of course, to the Danger Zone.
+- **GitHub:** https://github.com/LZGDXQDLM
+- **Email:** lzgdxqdlm@gmail.com
