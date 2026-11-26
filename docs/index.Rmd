@@ -1,0 +1,226 @@
+---
+title: "喹唑啉酮與 κ-卡拉膠衍生材料：製備數據與初步抗菌活性分析"
+subtitle: "R Markdown 期末報告｜Exploratory analysis of C9/C12 and κ-carrageenan materials"
+author: "朱銳怡（Rui-Yi Zhu）｜國立臺灣海洋大學 生命科學系"
+date: "2026-11-27"
+output:
+  html_document:
+    toc: true
+    toc_float: true
+    number_sections: true
+    theme: readable
+    code_folding: show
+    fig_caption: true
+    self_contained: true
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(
+  echo = TRUE, message = FALSE, warning = FALSE,
+  fig.width = 9, fig.height = 4.8, fig.align = "center"
+)
+```
+
+> **資料性質與使用提醒：** 本文件使用個人／實驗室尚未發表之研究紀錄。公開上傳 GitHub 前，需先取得指導老師或實驗室同意。下列數值為現存彙整表的紀錄，不代表每條件都有獨立生物重複。本文僅做描述性及探索性分析，不宣稱統計顯著性、正式 MIC 或抗菌協同作用。
+
+# 研究背景與目的（Research Purpose）
+
+本研究使用喹唑啉-4(3H)-酮衍生物 **C9、C12** 與海洋來源多醣 **κ-卡拉膠** 為前驅物，觀察熱處理條件與質量配比對材料製備結果及初步抗菌活性的影響。分析資料來自本研究的書面報告、學術海報與實驗定量紀錄。
+
+**本次程式設計報告的分析目標：**
+
+1. 將材料配比、溫度與定量結果整理成可由 R 直接讀取的表格。
+2. 探索熱處理溫度和配比與**重量產率**、**上清液凍乾固形物濃度**的關係。
+3. 整理針對 *Escherichia coli* 與 *Staphylococcus aureus* 的部分平板菌落數，呈現初步趨勢及侷限。
+
+# 實驗資料與研究方法（Data & Methods）
+
+材料製備流程：前驅物按質量比混合 → RT 或 150、200、250、300°C 熱處理 3 h → 加入 5 mL NH₄OH → 超音波處理 2 h → 500 × g 離心 1 h → 取得上清液，取 0.5 mL 凍乾後稱重。本文保留既有定量表中的原始彙整數值；**室溫 RT（約 25°C）為未加熱組**。
+
+- **重量產率（%）**：熱處理後固體質量／起始材料質量 × 100%。
+- **上清液濃度（mg/mL）**：上清液取樣凍乾所得固形物質量／取樣體積。它不等同於已確證的碳奈米材料濃度。
+- **名義回收率（%）**：實驗定量表所記錄的比率；保留原表數值，未依四捨五入的濃度重新推算。
+- **平板菌落數**：不同材料、溫度及處理濃度下的單筆彙整計數；目前未建立完整且配對的獨立重複紀錄。
+
+**資料完整性：** C9 系列涵蓋 4 種配比 × 5 種溫度；C12 系列涵蓋 3 種配比 × 5 種溫度，共 **35 組條件**。其中 C9 系列的 `0:1` 表示**只有 κ-卡拉膠**，不含 C9，不宜將該組解讀成 C9 衍生材料。抗菌平板資料另外整理為 **36 筆記錄**（不同條件，不是 36 次重複）。
+
+# R 程式與分析（R Code & Analysis）
+
+## 讀取套件和資料
+
+本報告沿用課堂範例的 `knitr`、`ggplot2`、`dplyr`、`tidyr` 流程。以下程式碼與資料檔相對位置固定，開啟本資料夾中的 `index.Rmd` 後可直接 Knit。
+
+```{r load-packages}
+library(knitr)
+library(ggplot2)
+library(dplyr)
+library(tidyr)
+```
+
+```{r import-data}
+materials <- read.csv("data/material_quantification.csv", fileEncoding = "UTF-8-BOM", stringsAsFactors = FALSE)
+colonies  <- read.csv("data/antibacterial_plate_counts.csv", fileEncoding = "UTF-8-BOM", stringsAsFactors = FALSE)
+
+materials$ratio <- factor(materials$ratio, levels = c("1:0", "0:1", "1:1", "1:2"))
+materials$series <- factor(materials$series, levels = c("C9", "C12"))
+stopifnot(nrow(materials) == 35, nrow(colonies) == 36)
+head(materials)
+```
+
+## 檢查資料（Data Inspection）
+
+```{r inspect-data}
+str(materials)
+colSums(is.na(materials))
+colSums(is.na(colonies))
+materials %>% count(series, ratio, name = "conditions") %>% knitr::kable()
+```
+
+**資料處理提醒：** 溫度 25°C 在此代表 RT 未加熱組。超過 100% 的 RT 重量產率、κ-卡拉膠組 102.5% 的名義回收率，以及 C12 1:2／300°C 起始質量不同等情況均保留；不可擅自改為 100% 或刪除。
+
+## 整理成長格式（Reshape to Long Format）
+
+```{r reshape-data}
+long_data <- materials %>%
+  pivot_longer(
+    cols = c(mass_yield_pct, supernatant_mg_ml, nominal_recovery_pct),
+    names_to = "measurement", values_to = "value"
+  )
+head(long_data)
+```
+
+## 描述性摘要表（Descriptive Summary）
+
+```{r summary-table}
+summary_data <- materials %>%
+  group_by(series, ratio) %>%
+  summarise(
+    n_conditions = n(),
+    min_mass_yield_pct = min(mass_yield_pct),
+    max_mass_yield_pct = max(mass_yield_pct),
+    max_supernatant_mg_ml = max(supernatant_mg_ml),
+    .groups = "drop"
+  )
+knitr::kable(summary_data, digits = 1,
+             caption = "Across-temperature descriptive summary (not replicate statistics)")
+```
+
+這是**不同溫度條件的摘要**，不是同一條件的獨立重複。因缺乏可確認的重複測定資料，不計算樣本標準差、誤差棒或 p 值。
+
+# 分析結果（Results）
+
+## 重量產率與熱處理溫度
+
+```{r mass-yield-plot, fig.cap="Figure 1. Mass yield across heat-treatment temperatures for each formulation."}
+ggplot(materials, aes(x = temp_c, y = mass_yield_pct,
+                      color = ratio, group = ratio)) +
+  geom_line(size = 0.8) +
+  geom_point(size = 2.4) +
+  facet_wrap(~ series, ncol = 2) +
+  scale_x_continuous(breaks = c(25, 150, 200, 250, 300),
+                     labels = c("RT", "150", "200", "250", "300")) +
+  scale_color_brewer(palette = "Dark2", drop = FALSE) +
+  theme_bw(base_size = 11) +
+  labs(title = "Mass yield vs. heat-treatment temperature",
+       x = "Temperature (°C)", y = "Mass yield (%)", color = "Precursor ratio")
+```
+
+**觀察：** 重量產率整體隨溫度升高而下降，但並非每一組都單調下降。例如 C12 `1:2` 在 300°C 的測值略高於 250°C。室溫測值略高於 100% 者保留為紀錄值。
+
+## 上清液凍乾固形物濃度
+
+```{r supernatant-plot, fig.cap="Figure 2. Concentration of freeze-dried solids in recovered supernatant."}
+ggplot(materials, aes(x = temp_c, y = supernatant_mg_ml,
+                      color = ratio, group = ratio)) +
+  geom_line(size = 0.8) +
+  geom_point(size = 2.4) +
+  facet_wrap(~ series, ncol = 2) +
+  scale_x_continuous(breaks = c(25, 150, 200, 250, 300),
+                     labels = c("RT", "150", "200", "250", "300")) +
+  scale_color_brewer(palette = "Dark2", drop = FALSE) +
+  theme_bw(base_size = 11) +
+  labs(title = "Recovered supernatant solids",
+       x = "Temperature (°C)", y = "Concentration (mg/mL)", color = "Precursor ratio")
+```
+
+**觀察：** C9 和 C12 的 `1:2` 配方都在 150°C 出現各自的最高上清液濃度，分別為 **4.6** 和 **4.8 mg/mL**。這些數值包含可凍乾的上清液固形物，不能據此直接推定碳奈米材料生成量。
+
+## 相同配比（1:2）的 C9 與 C12 比較
+
+```{r compare-1to2, fig.cap="Figure 3. C9 and C12 supernatant-solids concentrations at the common 1:2 precursor ratio."}
+materials %>%
+  filter(ratio == "1:2") %>%
+  ggplot(aes(x = temp_c, y = supernatant_mg_ml, color = series, group = series)) +
+  geom_line(size = 1) + geom_point(size = 2.8) +
+  scale_x_continuous(breaks = c(25, 150, 200, 250, 300),
+                     labels = c("RT", "150", "200", "250", "300")) +
+  theme_bw(base_size = 11) +
+  labs(title = "C9 vs. C12 at precursor ratio 1:2",
+       x = "Temperature (°C)", y = "Concentration (mg/mL)", color = "Series")
+```
+
+C12 `1:2` 在 200–300°C 的濃度高於 C9 `1:2`，但**不能直接歸因於取代基電子效應**；材料化學組成與表面性質尚待進一步表徵。
+
+## 初步抗菌效果：平板菌落數
+
+```{r colony-table}
+colonies %>%
+  filter(material == "C9_K_1to1") %>%
+  arrange(species, temp_c, concentration_ug_ml) %>%
+  knitr::kable(caption = "Plate-count records for C9:κ-carrageenan = 1:1")
+```
+
+```{r colony-plot, fig.cap="Figure 4. Observed colony counts for C9:κ-carrageenan (1:1). Counts are not independent replicates."}
+colonies %>%
+  filter(material == "C9_K_1to1") %>%
+  ggplot(aes(x = factor(concentration_ug_ml), y = colony_count,
+             fill = factor(temp_c))) +
+  geom_col(position = position_dodge(width = 0.75), width = 0.65) +
+  geom_text(aes(label = colony_count),
+            position = position_dodge(width = 0.75), vjust = -0.35, size = 3) +
+  facet_wrap(~ species) +
+  scale_y_continuous(expand = expansion(mult = c(0, 0.20))) +
+  theme_bw(base_size = 11) +
+  labs(title = "C9:κ-carrageenan (1:1): plate-count observations",
+       x = "Treatment concentration (µg/mL)",
+       y = "Observed colonies", fill = "Temp. (°C)")
+```
+
+在已測試的 C9:κ `1:1` 條件中，*E. coli* 的 150°C 樣品在 10 與 100 µg/mL 未觀察到菌落；*S. aureus* 在 RT 與 150°C、已測的三個濃度均未觀察到菌落。這些是**本次平板記錄**，不能據此認定正式 MIC、完全殺菌或統計顯著差異。
+
+## κ-卡拉膠單獨組：檢查結果的一致性
+
+```{r k-only-plot, fig.cap="Figure 5. κ-Carrageenan-only colony counts; note the irregular dose patterns."}
+colonies %>%
+  filter(material == "K_only") %>%
+  ggplot(aes(x = factor(concentration_ug_ml), y = colony_count,
+             color = factor(temp_c), group = factor(temp_c))) +
+  geom_line(size = 0.75) + geom_point(size = 2.4) +
+  facet_wrap(~ species, ncol = 2) +
+  theme_bw(base_size = 11) +
+  labs(title = "κ-Carrageenan only: variable plate-count results",
+       x = "Treatment concentration (µg/mL)", y = "Observed colonies",
+       color = "Temp. (°C)")
+```
+
+κ-卡拉膠單獨組的數值未呈現穩定的濃度依賴趨勢。本研究不以單一低菌落組別推論其抗菌效果。
+
+# 討論與侷限（Discussion & Limitations）
+
+1. 重量產率及上清液固形物濃度會受到起始組成、熱處理及分離回收程序影響；材料是否形成、奈米尺度、表面官能基等，仍需材料表徵確認。
+2. C12 `1:2`／300°C 的起始稱量與部分其他 `1:2` 條件不同，因此其重量產率比較需謹慎。
+3. `0:1` 為純 κ-卡拉膠組；其上清液濃度有時偏高，可能包含未反應的可溶性物質。
+4. 目前資料以各組條件的彙整值為主，**沒有足夠資訊確認同一條件下獨立重複數**；故不進行 t-test、ANOVA、p 值推論或正式劑量反應擬合。
+5. 部分平板結果有潛力，但缺乏完整一致的對照與重複；OD600 亦有不一致觀察，因此本報告不以 OD600 作為主要定量依據。
+
+# 結論（Conclusion）
+
+以 R Markdown 將 **35 組材料定量條件**及 **36 筆平板菌落計數**整理為可追蹤的 CSV 表格，使用 `dplyr`、`tidyr` 進行整理與摘要，並以 `ggplot2` 繪製比較圖。主要描述性結果包括：重量產率整體隨熱處理溫度上升而降低；C9、C12 的 `1:2` 組皆在 150°C 達到最高上清液固形物濃度；C9:κ `1:1` 的部分平板記錄呈現初步抗菌潛力。後續應建立完整獨立重複與材料表徵後再進行正式推論。
+
+# 資料來源（Data Provenance）
+
+- 個人／實驗室研究紀錄整理簡報：`材料合成_定量_抑菌_重整版_v2.pptx`（數值表）。
+- 同一研究之《生命科學研究書面報告》與英文版學術海報（實驗設計、解釋與局限）。
+- 期末報告 R Markdown 技術結構參考授課教師提供之 `RMD_Github.zip` 范例。
+
+> 本報告資料為未發表研究紀錄；未經授權請勿公開散布原始數據。程式可在 RStudio 使用 **Knit → Knit to HTML** 執行與重新產生圖表。
