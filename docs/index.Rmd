@@ -67,6 +67,16 @@ library(knitr)
 library(ggplot2)
 library(dplyr)
 library(tidyr)
+
+ratio_cols <- c(
+  "1:0" = "#397AD5",
+  "0:1" = "#9571D6",
+  "1:1" = "#38A875",
+  "1:2" = "#E66B63"
+)
+series_cols <- c("C9" = "#397AD5", "C12" = "#E66B63")
+temp_cols <- c("25" = "#397AD5", "150" = "#38A875",
+               "200" = "#9571D6", "300" = "#E66B63")
 ```
 
 ```{r import-data}
@@ -131,7 +141,7 @@ ggplot(materials, aes(x = temp_c, y = mass_yield_pct,
   facet_wrap(~ series, ncol = 2) +
   scale_x_continuous(breaks = c(25, 150, 200, 250, 300),
                      labels = c("RT", "150", "200", "250", "300")) +
-  scale_color_brewer(palette = "Dark2", drop = FALSE) +
+  scale_color_manual(values = ratio_cols, drop = FALSE) +
   theme_bw(base_size = 11, base_family = "Times New Roman") +
   labs(title = "Mass yield vs. heat-treatment temperature",
        x = "Temperature (°C)", y = "Mass yield (%)", color = "Precursor ratio")
@@ -149,7 +159,7 @@ ggplot(materials, aes(x = temp_c, y = supernatant_mg_ml,
   facet_wrap(~ series, ncol = 2) +
   scale_x_continuous(breaks = c(25, 150, 200, 250, 300),
                      labels = c("RT", "150", "200", "250", "300")) +
-  scale_color_brewer(palette = "Dark2", drop = FALSE) +
+  scale_color_manual(values = ratio_cols, drop = FALSE) +
   theme_bw(base_size = 11, base_family = "Times New Roman") +
   labs(title = "Recovered supernatant solids",
        x = "Temperature (°C)", y = "Concentration (mg/mL)", color = "Precursor ratio")
@@ -166,6 +176,7 @@ materials %>%
   geom_line(size = 1) + geom_point(size = 2.8) +
   scale_x_continuous(breaks = c(25, 150, 200, 250, 300),
                      labels = c("RT", "150", "200", "250", "300")) +
+  scale_color_manual(values = series_cols) +
   theme_bw(base_size = 11, base_family = "Times New Roman") +
   labs(title = "C9 vs. C12 at precursor ratio 1:2",
        x = "Temperature (°C)", y = "Concentration (mg/mL)", color = "Series")
@@ -192,6 +203,7 @@ colonies %>%
             position = position_dodge(width = 0.75), vjust = -0.35, size = 3) +
   facet_wrap(~ species) +
   scale_y_continuous(expand = expansion(mult = c(0, 0.20))) +
+  scale_fill_manual(values = temp_cols) +
   theme_bw(base_size = 11, base_family = "Times New Roman") +
   labs(title = "C9:κ-carrageenan (1:1): plate-count observations",
        x = "Treatment concentration (µg/mL)",
@@ -209,6 +221,7 @@ colonies %>%
              color = factor(temp_c), group = factor(temp_c))) +
   geom_line(size = 0.75) + geom_point(size = 2.4) +
   facet_wrap(~ species, ncol = 2) +
+  scale_color_manual(values = temp_cols) +
   theme_bw(base_size = 11, base_family = "Times New Roman") +
   labs(title = "κ-Carrageenan only: variable plate-count results",
        x = "Treatment concentration (µg/mL)", y = "Observed colonies",
