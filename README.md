@@ -1,5 +1,7 @@
 # Rui-Yi Zhu
 
+![這我](image/zhe_wo.JPG)
+
 **Third-Year Undergraduate Student | Department of Life Sciences | National Taiwan Ocean University**
 
 ## 01 About Me
