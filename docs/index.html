@@ -1590,6 +1590,16 @@ and κ-carrageenan materials</h3>
 </div>
 
 
+<style>
+body, h1, h2, h3, h4, h5, h6,
+p, li, td, th, blockquote,
+#TOC, .tocify, .tocify-item {
+font-family: "Times New Roman", "DFKai-SB", "BiauKai", "KaiTi", serif !important;
+}
+pre, code, pre code {
+font-family: "Consolas", "Courier New", monospace !important;
+}
+</style>
 <blockquote>
 <p><strong>資料性質與使用提醒：</strong>
 本文件使用個人／實驗室尚未發表之研究紀錄。公開上傳 GitHub
@@ -1872,7 +1882,7 @@ p 值。</p>
   scale_x_continuous(breaks = c(25, 150, 200, 250, 300),
                      labels = c(&quot;RT&quot;, &quot;150&quot;, &quot;200&quot;, &quot;250&quot;, &quot;300&quot;)) +
   scale_color_brewer(palette = &quot;Dark2&quot;, drop = FALSE) +
-  theme_bw(base_size = 11) +
+  theme_bw(base_size = 11, base_family = &quot;Times New Roman&quot;) +
   labs(title = &quot;Mass yield vs. heat-treatment temperature&quot;,
        x = &quot;Temperature (°C)&quot;, y = &quot;Mass yield (%)&quot;, color = &quot;Precursor ratio&quot;)</code></pre>
 <div class="figure" style="text-align: center">
@@ -1898,7 +1908,7 @@ formulation.
   scale_x_continuous(breaks = c(25, 150, 200, 250, 300),
                      labels = c(&quot;RT&quot;, &quot;150&quot;, &quot;200&quot;, &quot;250&quot;, &quot;300&quot;)) +
   scale_color_brewer(palette = &quot;Dark2&quot;, drop = FALSE) +
-  theme_bw(base_size = 11) +
+  theme_bw(base_size = 11, base_family = &quot;Times New Roman&quot;) +
   labs(title = &quot;Recovered supernatant solids&quot;,
        x = &quot;Temperature (°C)&quot;, y = &quot;Concentration (mg/mL)&quot;, color = &quot;Precursor ratio&quot;)</code></pre>
 <div class="figure" style="text-align: center">
@@ -1920,7 +1930,7 @@ mg/mL</strong>。這些數值包含可凍乾的上清液固形物，不能據此
   geom_line(size = 1) + geom_point(size = 2.8) +
   scale_x_continuous(breaks = c(25, 150, 200, 250, 300),
                      labels = c(&quot;RT&quot;, &quot;150&quot;, &quot;200&quot;, &quot;250&quot;, &quot;300&quot;)) +
-  theme_bw(base_size = 11) +
+  theme_bw(base_size = 11, base_family = &quot;Times New Roman&quot;) +
   labs(title = &quot;C9 vs. C12 at precursor ratio 1:2&quot;,
        x = &quot;Temperature (°C)&quot;, y = &quot;Concentration (mg/mL)&quot;, color = &quot;Series&quot;)</code></pre>
 <div class="figure" style="text-align: center">
@@ -2047,7 +2057,7 @@ precursor ratio.
             position = position_dodge(width = 0.75), vjust = -0.35, size = 3) +
   facet_wrap(~ species) +
   scale_y_continuous(expand = expansion(mult = c(0, 0.20))) +
-  theme_bw(base_size = 11) +
+  theme_bw(base_size = 11, base_family = &quot;Times New Roman&quot;) +
   labs(title = &quot;C9:κ-carrageenan (1:1): plate-count observations&quot;,
        x = &quot;Treatment concentration (µg/mL)&quot;,
        y = &quot;Observed colonies&quot;, fill = &quot;Temp. (°C)&quot;)</code></pre>
@@ -2072,7 +2082,7 @@ MIC、完全殺菌或統計顯著差異。</p>
              color = factor(temp_c), group = factor(temp_c))) +
   geom_line(size = 0.75) + geom_point(size = 2.4) +
   facet_wrap(~ species, ncol = 2) +
-  theme_bw(base_size = 11) +
+  theme_bw(base_size = 11, base_family = &quot;Times New Roman&quot;) +
   labs(title = &quot;κ-Carrageenan only: variable plate-count results&quot;,
        x = &quot;Treatment concentration (µg/mL)&quot;, y = &quot;Observed colonies&quot;,
        color = &quot;Temp. (°C)&quot;)</code></pre>

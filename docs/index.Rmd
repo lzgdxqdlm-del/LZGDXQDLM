@@ -14,6 +14,18 @@ output:
     self_contained: true
 ---
 
+<style>
+body, h1, h2, h3, h4, h5, h6,
+p, li, td, th, blockquote,
+#TOC, .tocify, .tocify-item {
+  font-family: "Times New Roman", "DFKai-SB", "BiauKai", "KaiTi", serif !important;
+}
+
+pre, code, pre code {
+  font-family: "Consolas", "Courier New", monospace !important;
+}
+</style>
+
 ```{r setup, include=FALSE}
 knitr::opts_chunk$set(
   echo = TRUE, message = FALSE, warning = FALSE,
@@ -120,7 +132,7 @@ ggplot(materials, aes(x = temp_c, y = mass_yield_pct,
   scale_x_continuous(breaks = c(25, 150, 200, 250, 300),
                      labels = c("RT", "150", "200", "250", "300")) +
   scale_color_brewer(palette = "Dark2", drop = FALSE) +
-  theme_bw(base_size = 11) +
+  theme_bw(base_size = 11, base_family = "Times New Roman") +
   labs(title = "Mass yield vs. heat-treatment temperature",
        x = "Temperature (°C)", y = "Mass yield (%)", color = "Precursor ratio")
 ```
@@ -138,7 +150,7 @@ ggplot(materials, aes(x = temp_c, y = supernatant_mg_ml,
   scale_x_continuous(breaks = c(25, 150, 200, 250, 300),
                      labels = c("RT", "150", "200", "250", "300")) +
   scale_color_brewer(palette = "Dark2", drop = FALSE) +
-  theme_bw(base_size = 11) +
+  theme_bw(base_size = 11, base_family = "Times New Roman") +
   labs(title = "Recovered supernatant solids",
        x = "Temperature (°C)", y = "Concentration (mg/mL)", color = "Precursor ratio")
 ```
@@ -154,7 +166,7 @@ materials %>%
   geom_line(size = 1) + geom_point(size = 2.8) +
   scale_x_continuous(breaks = c(25, 150, 200, 250, 300),
                      labels = c("RT", "150", "200", "250", "300")) +
-  theme_bw(base_size = 11) +
+  theme_bw(base_size = 11, base_family = "Times New Roman") +
   labs(title = "C9 vs. C12 at precursor ratio 1:2",
        x = "Temperature (°C)", y = "Concentration (mg/mL)", color = "Series")
 ```
@@ -180,7 +192,7 @@ colonies %>%
             position = position_dodge(width = 0.75), vjust = -0.35, size = 3) +
   facet_wrap(~ species) +
   scale_y_continuous(expand = expansion(mult = c(0, 0.20))) +
-  theme_bw(base_size = 11) +
+  theme_bw(base_size = 11, base_family = "Times New Roman") +
   labs(title = "C9:κ-carrageenan (1:1): plate-count observations",
        x = "Treatment concentration (µg/mL)",
        y = "Observed colonies", fill = "Temp. (°C)")
@@ -197,7 +209,7 @@ colonies %>%
              color = factor(temp_c), group = factor(temp_c))) +
   geom_line(size = 0.75) + geom_point(size = 2.4) +
   facet_wrap(~ species, ncol = 2) +
-  theme_bw(base_size = 11) +
+  theme_bw(base_size = 11, base_family = "Times New Roman") +
   labs(title = "κ-Carrageenan only: variable plate-count results",
        x = "Treatment concentration (µg/mL)", y = "Observed colonies",
        color = "Temp. (°C)")
