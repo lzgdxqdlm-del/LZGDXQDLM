@@ -1603,7 +1603,7 @@ font-family: "Consolas", "Courier New", monospace !important;
 <blockquote>
 <p><strong>資料性質與使用提醒：</strong>
 本文件使用個人／實驗室尚未發表之研究紀錄。公開上傳 GitHub
-前，需先取得指導老師或實驗室同意。下列數值為現存彙整表的紀錄，不代表每條件都有獨立生物重複。本文僅做描述性及探索性分析，不宣稱統計顯著性、正式
+前，需先取得指導老師或實驗室同意。下列數值為現存彙整表的紀錄，不代表每條件都有獨立生物重複。本文包含描述性統計及探索性趨勢置換檢驗；在實驗獨立性與重複資訊尚未確認前，不宣稱具有正式推論效力的統計顯著性、正式
 MIC 或抗菌協同作用。</p>
 </blockquote>
 <div id="研究背景與目的research-purpose" class="section level1" number="1">
@@ -1618,6 +1618,8 @@ MIC 或抗菌協同作用。</p>
 <li>探索熱處理溫度和配比與<strong>產率</strong>、<strong>上清液凍乾固形物濃度</strong>的關係。</li>
 <li>整理針對 <em>Escherichia coli</em> 與 <em>Staphylococcus aureus</em>
 的部分平板菌落數，呈現初步趨勢及侷限。</li>
+<li>以 Spearman
+等級相關及全排列置換檢驗，探索溫度與兩項材料定量指標的單調關聯。</li>
 </ol>
 </div>
 <div id="實驗資料與研究方法data-methods" class="section level1" number="2">
@@ -1876,8 +1878,225 @@ statistics)</caption>
 </tr>
 </tbody>
 </table>
-<p>這是<strong>不同溫度條件的產率與上清液濃度摘要</strong>，不是同一條件的獨立重複。因缺乏可確認的重複測定資料，不計算樣本標準差、誤差棒或
-p 值。</p>
+<p>這是<strong>不同溫度條件的產率與上清液濃度摘要</strong>，不是同一條件的獨立重複。因缺乏可確認的同條件獨立重複，不計算組內樣本標準差或誤差棒，也不進行
+t-test 或 ANOVA 的組間推論。下節的置換 p
+值僅描述不同條件之間的排序關聯。</p>
+</div>
+<div id="探索性統計檢驗exploratory-statistical-tests" class="section level2" number="3.5">
+<h2><span class="header-section-number">3.5</span>
+探索性統計檢驗（Exploratory Statistical Tests）</h2>
+<p>為進一步量化不同溫度條件下的變化趨勢，分別在每一個材料系列與配比內，以
+<strong>Spearman 等級相關係數（ρ）</strong>
+檢查溫度與「產率」、「上清液凍乾固形物濃度」的單調關聯。每組只有
+<strong>5 個不同溫度條件</strong>，其中 RT 為未加熱條件。ρ 接近 −1
+表示觀察值隨溫度排序而降低；接近 +1 表示上升。</p>
+<p>檢定的虛無假設是「溫度排序與測量值之間沒有單調關聯」。使用 5
+個條件測值的 <strong>5! = 120
+種全排列</strong>建立參考分布，計算雙尾置換 p
+值；即使部分數值相同（ties），也可維持一致的計算方式。對全部 <strong>14
+項檢驗</strong>使用 Holm 法校正多重比較。</p>
+<pre class="r"><code># 每一配比恰有 5 個溫度條件；這些條件並不是 5 次獨立重複。
+trend_data &lt;- materials %&gt;%
+  select(series, ratio, temp_c, yield_pct, supernatant_mg_ml) %&gt;%
+  pivot_longer(cols = c(yield_pct, supernatant_mg_ml),
+               names_to = &quot;measurement&quot;, values_to = &quot;value&quot;)
+
+group_sizes &lt;- trend_data %&gt;% count(series, ratio, measurement)
+stopifnot(nrow(group_sizes) == 14, all(group_sizes$n == 5))
+
+# 枚舉 5 個位置的全部 120 種不同排列（不需要額外安裝套件）。
+perm_index &lt;- as.matrix(expand.grid(rep(list(seq_len(5)), 5)))
+perm_index &lt;- perm_index[
+  apply(perm_index, 1, function(z) length(unique(z)) == 5),
+  , drop = FALSE
+]
+stopifnot(nrow(perm_index) == 120)
+
+trend_tests &lt;- trend_data %&gt;%
+  group_by(series, ratio, measurement) %&gt;%
+  group_modify(~ {
+    ord &lt;- order(.x$temp_c)
+    x &lt;- .x$temp_c[ord]
+    y &lt;- .x$value[ord]
+    observed_rho &lt;- cor(x, y, method = &quot;spearman&quot;)
+    permuted_rho &lt;- apply(perm_index, 1, function(idx) {
+      cor(x, y[idx], method = &quot;spearman&quot;)
+    })
+    data.frame(
+      n_conditions = length(y),
+      rho = observed_rho,
+      p_permutation = mean(abs(permuted_rho) &gt;= abs(observed_rho) - 1e-12)
+    )
+  }) %&gt;%
+  ungroup() %&gt;%
+  mutate(p_holm = p.adjust(p_permutation, method = &quot;holm&quot;),
+         measurement = recode(measurement,
+           yield_pct = &quot;Yield (%)&quot;,
+           supernatant_mg_ml = &quot;Solids concentration (mg/mL)&quot;)) %&gt;%
+  arrange(measurement, series, ratio)
+
+knitr::kable(trend_tests, digits = 4,
+  caption = &quot;Exploratory Spearman rank correlations and exhaustive permutation tests (five conditions per group; Holm adjustment)&quot;)</code></pre>
+<table>
+<caption>Exploratory Spearman rank correlations and exhaustive
+permutation tests (five conditions per group; Holm adjustment)</caption>
+<colgroup>
+<col width="8%" />
+<col width="7%" />
+<col width="34%" />
+<col width="15%" />
+<col width="9%" />
+<col width="16%" />
+<col width="8%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th align="left">series</th>
+<th align="left">ratio</th>
+<th align="left">measurement</th>
+<th align="right">n_conditions</th>
+<th align="right">rho</th>
+<th align="right">p_permutation</th>
+<th align="right">p_holm</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td align="left">C9</td>
+<td align="left">1:0</td>
+<td align="left">Solids concentration (mg/mL)</td>
+<td align="right">5</td>
+<td align="right">-0.1000</td>
+<td align="right">0.9500</td>
+<td align="right">1.0000</td>
+</tr>
+<tr class="even">
+<td align="left">C9</td>
+<td align="left">0:1</td>
+<td align="left">Solids concentration (mg/mL)</td>
+<td align="right">5</td>
+<td align="right">-0.7000</td>
+<td align="right">0.2333</td>
+<td align="right">0.9333</td>
+</tr>
+<tr class="odd">
+<td align="left">C9</td>
+<td align="left">1:1</td>
+<td align="left">Solids concentration (mg/mL)</td>
+<td align="right">5</td>
+<td align="right">-1.0000</td>
+<td align="right">0.0167</td>
+<td align="right">0.2333</td>
+</tr>
+<tr class="even">
+<td align="left">C9</td>
+<td align="left">1:2</td>
+<td align="left">Solids concentration (mg/mL)</td>
+<td align="right">5</td>
+<td align="right">-0.8721</td>
+<td align="right">0.1000</td>
+<td align="right">0.6667</td>
+</tr>
+<tr class="odd">
+<td align="left">C12</td>
+<td align="left">1:0</td>
+<td align="left">Solids concentration (mg/mL)</td>
+<td align="right">5</td>
+<td align="right">-0.6000</td>
+<td align="right">0.3500</td>
+<td align="right">1.0000</td>
+</tr>
+<tr class="even">
+<td align="left">C12</td>
+<td align="left">1:1</td>
+<td align="left">Solids concentration (mg/mL)</td>
+<td align="right">5</td>
+<td align="right">-0.3591</td>
+<td align="right">0.6333</td>
+<td align="right">1.0000</td>
+</tr>
+<tr class="odd">
+<td align="left">C12</td>
+<td align="left">1:2</td>
+<td align="left">Solids concentration (mg/mL)</td>
+<td align="right">5</td>
+<td align="right">-0.9000</td>
+<td align="right">0.0833</td>
+<td align="right">0.6667</td>
+</tr>
+<tr class="even">
+<td align="left">C9</td>
+<td align="left">1:0</td>
+<td align="left">Yield (%)</td>
+<td align="right">5</td>
+<td align="right">-1.0000</td>
+<td align="right">0.0167</td>
+<td align="right">0.2333</td>
+</tr>
+<tr class="odd">
+<td align="left">C9</td>
+<td align="left">0:1</td>
+<td align="left">Yield (%)</td>
+<td align="right">5</td>
+<td align="right">-1.0000</td>
+<td align="right">0.0167</td>
+<td align="right">0.2333</td>
+</tr>
+<tr class="even">
+<td align="left">C9</td>
+<td align="left">1:1</td>
+<td align="left">Yield (%)</td>
+<td align="right">5</td>
+<td align="right">-1.0000</td>
+<td align="right">0.0167</td>
+<td align="right">0.2333</td>
+</tr>
+<tr class="odd">
+<td align="left">C9</td>
+<td align="left">1:2</td>
+<td align="left">Yield (%)</td>
+<td align="right">5</td>
+<td align="right">-1.0000</td>
+<td align="right">0.0167</td>
+<td align="right">0.2333</td>
+</tr>
+<tr class="even">
+<td align="left">C12</td>
+<td align="left">1:0</td>
+<td align="left">Yield (%)</td>
+<td align="right">5</td>
+<td align="right">-0.9000</td>
+<td align="right">0.0833</td>
+<td align="right">0.6667</td>
+</tr>
+<tr class="odd">
+<td align="left">C12</td>
+<td align="left">1:1</td>
+<td align="left">Yield (%)</td>
+<td align="right">5</td>
+<td align="right">-1.0000</td>
+<td align="right">0.0167</td>
+<td align="right">0.2333</td>
+</tr>
+<tr class="even">
+<td align="left">C12</td>
+<td align="left">1:2</td>
+<td align="left">Yield (%)</td>
+<td align="right">5</td>
+<td align="right">-0.9000</td>
+<td align="right">0.0833</td>
+<td align="right">0.6667</td>
+</tr>
+</tbody>
+</table>
+<p><strong>檢驗結果：</strong>
+多數配比的產率與溫度呈負向排序關聯，固形物濃度的關聯方向與程度則較不一致。以
+14 項檢定整體進行 Holm 校正後，<strong>沒有任何一項校正 p 值低於
+0.05</strong>。這項檢驗呈現排序趨勢的量化描述，並未證明溫度造成某個變化，也不代表條件間差異已達正式的生物學統計顯著性。</p>
+<p><strong>適用範圍與限制：</strong> 置換 p
+值需要在虛無假設下具有合理的觀測獨立性與可交換性；目前實驗紀錄未提供足以驗證這些前提的隨機化與同條件獨立重複資訊。因此本節僅供<strong>探索性檢驗與
+R
+程式示範</strong>，不將每個溫度條件視為同一條件的重複。平板菌落計數亦因對照與獨立重複不足，<strong>不進行菌落數的組間顯著性檢定</strong>。</p>
 </div>
 </div>
 <div id="分析結果results" class="section level1" number="4">
@@ -2118,7 +2337,9 @@ concentrations.
 <li><code>0:1</code> 為純
 κ-卡拉膠組；其上清液濃度有時偏高，可能包含未反應的可溶性物質。</li>
 <li>目前資料以各組條件的彙整值為主，<strong>沒有足夠資訊確認同一條件下獨立重複數</strong>；故不進行
-t-test、ANOVA、p 值推論或正式劑量反應擬合。</li>
+t-test、ANOVA 或正式劑量反應擬合。探索性 Spearman 置換檢驗的 p
+值仰賴觀測獨立與可交換性，不能代替具備實驗重複的正式推論；本次 14
+項檢定經 Holm 校正後皆未達 0.05。</li>
 <li>部分平板結果有潛力，但缺乏完整一致的對照與重複；OD600
 亦有不一致觀察，因此本報告不以 OD600 作為主要定量依據。</li>
 </ol>
@@ -2131,8 +2352,9 @@ t-test、ANOVA、p 值推論或正式劑量反應擬合。</li>
 <code>ggplot2</code>
 繪製比較圖。主要描述性結果包括：產率整體隨熱處理溫度上升而降低；C9、C12
 的 <code>1:2</code> 組皆在 150°C 達到最高上清液固形物濃度；C9:κ
-<code>1:1</code>
-的部分平板記錄呈現初步抗菌潛力。後續應建立完整獨立重複與材料表徵後再進行正式推論。</p>
+<code>1:1</code> 的部分平板記錄呈現初步抗菌潛力。另以 Spearman
+等級相關和全排列置換檢驗探索溫度趨勢；14 項檢驗經 Holm 校正後皆未達
+0.05，且缺乏完整重複與交換性資訊，因此僅作探索性呈現。後續應建立完整獨立重複與材料表徵後再進行正式推論。</p>
 </div>
 <div id="資料來源data-provenance" class="section level1" number="7">
 <h1><span class="header-section-number">7</span> 資料來源（Data
