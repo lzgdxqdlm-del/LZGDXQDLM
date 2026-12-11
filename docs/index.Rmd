@@ -1,6 +1,6 @@
 ---
-title: "喹唑啉酮與 κ-卡拉膠衍生材料：製備數據與初步抗菌活性分析"
-subtitle: "R Markdown 期末報告｜Exploratory analysis of C9/C12 and κ-carrageenan materials"
+title: "喹唑啉酮衍生材料：熱處理溫度與 κ-卡拉膠配比對產率及菌落數的影響"
+subtitle: "Effects of Heat-Treatment Temperature and κ-Carrageenan Ratio on Yield and Colony Counts of Quinazolinone-Derived Materials"
 author: "朱銳怡（Rui-Yi Zhu）｜國立臺灣海洋大學 生命科學系"
 date: "2026-11-27"
 output:
@@ -20,291 +20,314 @@ p, li, td, th, blockquote,
 #TOC, .tocify, .tocify-item {
   font-family: "Times New Roman", "DFKai-SB", "BiauKai", "KaiTi", serif !important;
 }
-
 pre, code, pre code {
   font-family: "Consolas", "Courier New", monospace !important;
 }
 </style>
 
 ```{r setup, include=FALSE}
-knitr::opts_chunk$set(
-  echo = TRUE, message = FALSE, warning = FALSE,
-  fig.width = 9, fig.height = 4.8, fig.align = "center"
-)
+knitr::opts_chunk$set(echo=TRUE, message=FALSE, warning=FALSE,
+                      fig.width=9, fig.height=5.2, fig.align="center")
 ```
 
-> **資料性質與使用提醒：** 本文件使用個人／實驗室尚未發表之研究紀錄。公開上傳 GitHub 前，需先取得指導老師或實驗室同意。下列數值為現存彙整表的紀錄，不代表每條件都有獨立生物重複。本文包含描述性統計及探索性趨勢置換檢驗；在實驗獨立性與重複資訊尚未確認前，不宣稱具有正式推論效力的統計顯著性、正式 MIC 或抗菌協同作用。
+# 研究背景與研究問題（Background & Research Questions）
 
-# 研究背景與目的（Research Purpose）
+喹唑啉-4(3H)-酮衍生物為具有抗菌研究潛力的含氮雜環化合物；海洋來源的 κ-卡拉膠（κ-carrageenan）則為硫酸化多醣，其結構與理化性質已有文獻整理 [1, 2]。本研究整理 **C9、C12 與 κ-卡拉膠**在不同配比及熱處理條件下的既有實驗紀錄，使用 R 建立由**單一變因 → 多變因 → 交互作用**逐步深入的分析流程。
 
-本研究使用喹唑啉-4(3H)-酮衍生物 **C9、C12** 與海洋來源多醣 **κ-卡拉膠** 為前驅物，觀察熱處理條件與質量配比對材料製備結果及初步抗菌活性的影響。分析資料來自本研究的書面報告、學術海報與實驗定量紀錄。
+**主要自變因（explanatory variables）**為熱處理／碳化設定溫度，以及前驅物中 κ-卡拉膠的質量配比。**主要反應變數（response variables）**僅保留以下兩項：
 
-**本次程式設計報告的分析目標：**
+1. **產率（Yield, %）**：依實驗原始稱量表記錄，計算為處理後固體質量／起始材料質量 × 100%。
+2. **平板菌落數（Colony count）**：不同材料、溫度、處理濃度與菌種下的觀察計數。
 
-1. 將材料配比、溫度與定量結果整理成可由 R 直接讀取的表格。
-2. 探索熱處理溫度和配比與**產率**、**上清液凍乾固形物濃度**的關係。
-3. 整理針對 *Escherichia coli* 與 *Staphylococcus aureus* 的部分平板菌落數，呈現初步趨勢及侷限。
-4. 以 Spearman 等級相關及全排列置換檢驗，探索溫度與兩項材料定量指標的單調關聯。
+C9/C12 材料系列、菌種與抗菌處理濃度也會影響比較，因此另列為分析因素。**本報告不以「上清液凍乾固形物濃度」作為主要結果**。
 
-# 實驗資料與研究方法（Data & Methods）
+# 研究設計與示意圖（Research Design & Schematic）
 
-材料製備流程：前驅物按質量比混合 → RT 或 150、200、250、300°C 熱處理 3 h → 加入 5 mL NH₄OH → 超音波處理 2 h → 500 × g 離心 1 h → 取得上清液，取 0.5 mL 凍乾後稱重。本文保留既有定量表中的原始彙整數值；**室溫 RT（約 25°C）為未加熱組**。
+```{r research-schematic, echo=FALSE, fig.height=3.6, fig.cap="Figure 1. Experimental design and two principal outcomes. The plate-count dataset contains only selected formulations and conditions."}
+# Diagram constructed from the recorded workflow, using base R grid graphics.
+# Plate counting was performed only for selected combinations, not all yield samples.
+library(grid)
+grid.newpage()
+box_at <- function(x, y, w, h, title, subtitle, fill="#F5F7FA") {
+  grid.roundrect(x=unit(x,"npc"), y=unit(y,"npc"),
+                 width=unit(w,"npc"), height=unit(h,"npc"),
+                 r=unit(0.1,"snpc"),
+                 gp=gpar(fill=fill, col="#A7ADB5", lwd=1.2))
+  grid.text(title, x=unit(x,"npc"), y=unit(y+0.049,"npc"),
+            gp=gpar(fontsize=10, fontface="bold", col="#232A33"))
+  grid.text(subtitle, x=unit(x,"npc"), y=unit(y-0.042,"npc"),
+            gp=gpar(fontsize=8, col="#464E56"))
+}
+arr <- function(x0,y0,x1,y1) {
+  grid.lines(x=unit(c(x0,x1),"npc"), y=unit(c(y0,y1),"npc"),
+    arrow=arrow(type="closed",length=unit(0.15,"cm")),
+    gp=gpar(col="#687383", lwd=1.5))
+}
+box_at(.14,.70,.22,.25,"Precursors","C9 or C12 + κ-carrageenan")
+box_at(.42,.70,.23,.25,"Composition","1:0 / 1:1 / 1:2; κ only")
+box_at(.70,.70,.23,.25,"Temperature","RT / 150 / 200 / 250 / 300°C")
+arr(.25,.70,.305,.70); arr(.535,.70,.58,.70)
+box_at(.70,.29,.24,.23,"Yield (%)","Post-treatment / initial mass",fill="#EDF3FE")
+box_at(.30,.29,.30,.23,"Selected plate tests","C9:κ 1:1 and κ only",fill="#EFF8F2")
+box_at(.91,.29,.15,.23,"Colony count","E. coli / S. aureus",fill="#FFF2F0")
+arr(.70,.575,.70,.415)
+arr(.59,.29,.79,.29)
+grid.text("Plate data: 1 / 10 / 100 µg/mL; subset of temperature settings",
+          x=unit(.37,"npc"),y=unit(.095,"npc"),
+          gp=gpar(fontsize=8.2,col="#464E56"))
+```
 
-- **產率（%）**：依原始實驗定量紀錄之產率百分比呈現；本報告沿用原表數值，不另行推算。
-- **上清液濃度（mg/mL）**：上清液取樣凍乾所得固形物質量／取樣體積。它不等同於已確證的碳奈米材料濃度。
-- **名義回收率（%）**：實驗定量表所記錄的比率；保留原表數值，未依四捨五入的濃度重新推算。
-- **平板菌落數**：不同材料、溫度及處理濃度下的單筆彙整計數；目前未建立完整且配對的獨立重複紀錄。
+**配方定義：** `1:0` 代表不含 κ-卡拉膠；`1:1` 與 `1:2` 分別為衍生物與 κ-卡拉膠的質量比；`0:1` 為 κ-卡拉膠單獨組。**RT（約 25°C）為未加熱條件**，不應視為 25°C 碳化。加熱處理時間為 3 小時。產率以加熱（或未加熱對照）後的稱量結果記錄；菌落資料僅涵蓋部分選定的材料及處理條件。
 
-**資料完整性：** C9 系列涵蓋 4 種配比 × 5 種溫度；C12 系列涵蓋 3 種配比 × 5 種溫度，共 **35 組條件**。其中 C9 系列的 `0:1` 表示**只有 κ-卡拉膠**，不含 C9，不宜將該組解讀成 C9 衍生材料。抗菌平板資料另外整理為 **36 筆記錄**（不同條件，不是 36 次重複）。
+# 資料與 R 前處理（Data & R Workflow）
 
-# R 程式與分析（R Code & Analysis）
-
-## 讀取套件和資料
-
-本報告沿用課堂範例的 `knitr`、`ggplot2`、`dplyr`、`tidyr` 流程。以下程式碼與資料檔相對位置固定，開啟本資料夾中的 `index.Rmd` 後可直接 Knit。
-
-```{r load-packages}
+```{r packages}
 library(knitr)
 library(ggplot2)
 library(dplyr)
 library(tidyr)
 
-ratio_cols <- c(
-  "1:0" = "#397AD5",
-  "0:1" = "#9571D6",
-  "1:1" = "#38A875",
-  "1:2" = "#E66B63"
-)
-series_cols <- c("C9" = "#397AD5", "C12" = "#E66B63")
-temp_cols <- c("25" = "#397AD5", "150" = "#38A875",
-               "200" = "#9571D6", "300" = "#E66B63")
+ratio_cols <- c("1:0"="#397AD5", "0:1"="#9571D6",
+                "1:1"="#38A875", "1:2"="#E66B63")
+series_cols <- c("C9"="#397AD5", "C12"="#E66B63")
+temp_cols <- c("25"="#397AD5", "150"="#38A875",
+               "200"="#9571D6", "300"="#E66B63")
 ```
 
 ```{r import-data}
-materials <- read.csv("data/material_quantification.csv", fileEncoding = "UTF-8-BOM", stringsAsFactors = FALSE)
-colonies  <- read.csv("data/antibacterial_plate_counts.csv", fileEncoding = "UTF-8-BOM", stringsAsFactors = FALSE)
+materials <- read.csv("data/material_quantification.csv", fileEncoding="UTF-8-BOM",
+                      stringsAsFactors=FALSE)
+colonies <- read.csv("data/antibacterial_plate_counts.csv", fileEncoding="UTF-8-BOM",
+                     stringsAsFactors=FALSE)
 
-materials$ratio <- factor(materials$ratio, levels = c("1:0", "0:1", "1:1", "1:2"))
-materials$series <- factor(materials$series, levels = c("C9", "C12"))
-materials$temp_label <- factor(materials$temp_label,
-                               levels = c("RT", "150", "200", "250", "300"))
-materials <- materials %>% rename(yield_pct = mass_yield_pct)
-stopifnot(nrow(materials) == 35, nrow(colonies) == 36)
-head(materials)
+materials <- materials %>%
+  rename(yield_pct=mass_yield_pct) %>%
+  mutate(series=factor(series, levels=c("C9","C12")),
+         ratio=factor(ratio, levels=c("1:0","0:1","1:1","1:2")),
+         temp_label=factor(temp_label, levels=c("RT","150","200","250","300")))
+
+colonies <- colonies %>%
+  mutate(temp_f=factor(temp_c, levels=c(25,150,200,300),
+                       labels=c("RT","150","200","300")),
+         dose_f=factor(concentration_ug_ml,levels=c(1,10,100)))
+stopifnot(nrow(materials)==35, nrow(colonies)==36)
+stopifnot(all(!is.na(materials$yield_pct)), all(!is.na(colonies$colony_count)))
 ```
 
-## 檢查資料（Data Inspection）
-
-```{r inspect-data}
-str(materials)
-colSums(is.na(materials))
-colSums(is.na(colonies))
-materials %>% count(series, ratio, name = "conditions") %>% knitr::kable()
+```{r design-audit}
+materials %>% count(series, ratio, name="n_temperature_conditions") %>%
+  knitr::kable(caption="Yield data: available temperature conditions (not independent replicates)")
+colonies %>% count(species, material, name="n_recorded_conditions") %>%
+  knitr::kable(caption="Colony counts: recorded combinations (not independent replicates)")
 ```
 
-**資料處理提醒：** 溫度 25°C 在此代表 RT 未加熱組。超過 100% 的 RT 產率、κ-卡拉膠組 102.5% 的名義回收率，以及 C12 1:2／300°C 起始質量不同等情況均保留；不可擅自改為 100% 或刪除。
+**資料結構限制：** 產率有 **35 筆條件值**（C9 的 4 種配比、C12 的 3 種配比，各 5 個溫度條件）；菌落數有 **36 筆條件值**。目前無法由這兩個 CSV 確定相同條件的獨立實驗重複、隨機化或區塊資訊。以下分析會區分**觀察值描述、模型擬合與正式統計推論**。不將不同溫度或不同濃度誤當成同條件的生物重複。
 
-## 整理成長格式（Reshape to Long Format）
+# 產率：從單變因到交互作用（Yield: Main Effects to Interaction）
 
-```{r reshape-data}
-long_data <- materials %>%
-  pivot_longer(
-    cols = c(yield_pct, supernatant_mg_ml, nominal_recovery_pct),
-    names_to = "measurement", values_to = "value"
-  )
-head(long_data)
+## 第一層：單變因與描述統計（One-Factor Description）
+
+先依實際配方與溫度呈現單筆產率，不先將不同配方加總成「重複」。用柱狀圖比較設定溫度下的原始觀察值。
+
+```{r yield-bars, fig.cap="Figure 2. Observed yield by temperature and precursor ratio, separated by material series. Each bar represents one recorded formulation–temperature condition."}
+ggplot(materials, aes(x=temp_label, y=yield_pct, fill=ratio)) +
+  geom_col(position=position_dodge(width=.82),width=.75) +
+  facet_wrap(~series,ncol=2) +
+  scale_fill_manual(values=ratio_cols,drop=FALSE) +
+  scale_y_continuous(limits=c(0,NA),expand=expansion(mult=c(0,.06))) +
+  theme_bw(base_size=11,base_family="Times New Roman") +
+  labs(title="Observed yield by temperature and composition",
+       x="Treatment temperature (°C; RT = unheated)",
+       y="Yield (%)",fill="Precursor ratio")
 ```
 
-## 描述性摘要表（Descriptive Summary）
-
-```{r summary-table}
-summary_data <- materials %>%
-  group_by(series, ratio) %>%
-  summarise(
-    n_conditions = n(),
-    min_yield_pct = min(yield_pct),
-    max_yield_pct = max(yield_pct),
-    max_supernatant_mg_ml = max(supernatant_mg_ml),
-    .groups = "drop"
-  )
-knitr::kable(summary_data, digits = 1,
-             caption = "Across-temperature descriptive summary (not replicate statistics)")
-```
-
-這是**不同溫度條件的產率與上清液濃度摘要**，不是同一條件的獨立重複。因缺乏可確認的同條件獨立重複，不計算組內樣本標準差或誤差棒，也不進行 t-test 或 ANOVA 的組間推論。下節的置換 p 值僅描述不同條件之間的排序關聯。
-
-
-## 探索性統計檢驗（Exploratory Statistical Tests）
-
-為進一步量化不同溫度條件下的變化趨勢，分別在每一個材料系列與配比內，以 **Spearman 等級相關係數（ρ）** 檢查溫度與「產率」、「上清液凍乾固形物濃度」的單調關聯。每組只有 **5 個不同溫度條件**，其中 RT 為未加熱條件。ρ 接近 −1 表示觀察值隨溫度排序而降低；接近 +1 表示上升。
-
-檢定的虛無假設是「溫度排序與測量值之間沒有單調關聯」。使用 5 個條件測值的 **5! = 120 種全排列**建立參考分布，計算雙尾置換 p 值；即使部分數值相同（ties），也可維持一致的計算方式。對全部 **14 項檢驗**使用 Holm 法校正多重比較。
-
-```{r exploratory-trend-tests}
-# 每一配比恰有 5 個溫度條件；這些條件並不是 5 次獨立重複。
-trend_data <- materials %>%
-  select(series, ratio, temp_c, yield_pct, supernatant_mg_ml) %>%
-  pivot_longer(cols = c(yield_pct, supernatant_mg_ml),
-               names_to = "measurement", values_to = "value")
-
-group_sizes <- trend_data %>% count(series, ratio, measurement)
-stopifnot(nrow(group_sizes) == 14, all(group_sizes$n == 5))
-
-# 枚舉 5 個位置的全部 120 種不同排列（不需要額外安裝套件）。
-perm_index <- as.matrix(expand.grid(rep(list(seq_len(5)), 5)))
-perm_index <- perm_index[
-  apply(perm_index, 1, function(z) length(unique(z)) == 5),
-  , drop = FALSE
-]
-stopifnot(nrow(perm_index) == 120)
-
-trend_tests <- trend_data %>%
-  group_by(series, ratio, measurement) %>%
-  group_modify(~ {
-    ord <- order(.x$temp_c)
-    x <- .x$temp_c[ord]
-    y <- .x$value[ord]
-    observed_rho <- cor(x, y, method = "spearman")
-    permuted_rho <- apply(perm_index, 1, function(idx) {
-      cor(x, y[idx], method = "spearman")
-    })
-    data.frame(
-      n_conditions = length(y),
-      rho = observed_rho,
-      p_permutation = mean(abs(permuted_rho) >= abs(observed_rho) - 1e-12)
-    )
-  }) %>%
-  ungroup() %>%
-  mutate(p_holm = p.adjust(p_permutation, method = "holm"),
-         measurement = recode(measurement,
-           yield_pct = "Yield (%)",
-           supernatant_mg_ml = "Solids concentration (mg/mL)")) %>%
-  arrange(measurement, series, ratio)
-
-knitr::kable(trend_tests, digits = 4,
-  caption = "Exploratory Spearman rank correlations and exhaustive permutation tests (five conditions per group; Holm adjustment)")
-```
-
-**檢驗結果：** 多數配比的產率與溫度呈負向排序關聯，固形物濃度的關聯方向與程度則較不一致。以 14 項檢定整體進行 Holm 校正後，**沒有任何一項校正 p 值低於 0.05**。這項檢驗呈現排序趨勢的量化描述，並未證明溫度造成某個變化，也不代表條件間差異已達正式的生物學統計顯著性。
-
-**適用範圍與限制：** 置換 p 值需要在虛無假設下具有合理的觀測獨立性與可交換性；目前實驗紀錄未提供足以驗證這些前提的隨機化與同條件獨立重複資訊。因此本節僅供**探索性檢驗與 R 程式示範**，不將每個溫度條件視為同一條件的重複。平板菌落計數亦因對照與獨立重複不足，**不進行菌落數的組間顯著性檢定**。
-
-# 分析結果（Results）
-
-## 產率與熱處理溫度
-
-```{r yield-plot, fig.cap="Figure 1. Yield across temperature conditions for each formulation."}
-ggplot(materials, aes(x = temp_label, y = yield_pct, fill = ratio)) +
-  geom_col(position = position_dodge(width = 0.8), width = 0.7) +
-  facet_wrap(~ series, ncol = 2) +
-  scale_fill_manual(values = ratio_cols, drop = FALSE) +
-  scale_y_continuous(expand = expansion(mult = c(0, 0.08))) +
-  theme_bw(base_size = 11, base_family = "Times New Roman") +
-  labs(title = "Yield by temperature and formulation",
-       x = "Temperature (°C; RT = unheated)",
-       y = "Yield (%)", fill = "Precursor ratio")
-```
-
-**觀察：** 產率整體隨溫度升高而下降，但並非每一組都單調下降。例如 C12 `1:2` 在 300°C 的測值略高於 250°C。室溫測值略高於 100% 者保留為紀錄值。
-
-## 上清液凍乾固形物濃度
-
-```{r supernatant-plot, fig.cap="Figure 2. Freeze-dried solids concentration in recovered supernatant."}
-ggplot(materials, aes(x = temp_label, y = supernatant_mg_ml, fill = ratio)) +
-  geom_col(position = position_dodge(width = 0.8), width = 0.7) +
-  facet_wrap(~ series, ncol = 2) +
-  scale_fill_manual(values = ratio_cols, drop = FALSE) +
-  scale_y_continuous(expand = expansion(mult = c(0, 0.08))) +
-  theme_bw(base_size = 11, base_family = "Times New Roman") +
-  labs(title = "Recovered supernatant solids",
-       x = "Temperature (°C; RT = unheated)",
-       y = "Solids concentration (mg/mL)", fill = "Precursor ratio")
-```
-
-**觀察：** C9 和 C12 的 `1:2` 配方都在 150°C 出現各自的最高上清液濃度，分別為 **4.6** 和 **4.8 mg/mL**。這些數值包含可凍乾的上清液固形物，不能據此直接推定碳奈米材料生成量。
-
-## 相同配比（1:2）的 C9 與 C12 比較
-
-```{r compare-1to2, fig.cap="Figure 3. C9 and C12 supernatant-solids concentrations at the 1:2 precursor ratio."}
+```{r yield-descriptive}
 materials %>%
-  filter(ratio == "1:2") %>%
-  ggplot(aes(x = temp_label, y = supernatant_mg_ml, fill = series)) +
-  geom_col(position = position_dodge(width = 0.8), width = 0.7) +
-  scale_fill_manual(values = series_cols, drop = FALSE) +
-  scale_y_continuous(expand = expansion(mult = c(0, 0.08))) +
-  theme_bw(base_size = 11, base_family = "Times New Roman") +
-  labs(title = "C9 vs. C12 at precursor ratio 1:2",
-       x = "Temperature (°C; RT = unheated)",
-       y = "Solids concentration (mg/mL)", fill = "Series")
+  group_by(series,ratio) %>%
+  summarise(n_temperature_conditions=n(),
+            min_yield_pct=min(yield_pct),
+            max_yield_pct=max(yield_pct),
+            .groups="drop") %>%
+  knitr::kable(digits=1,caption="Observed yield range across different temperature conditions")
 ```
 
-C12 `1:2` 在 200–300°C 的濃度高於 C9 `1:2`，但**不能直接歸因於取代基電子效應**；材料化學組成與表面性質尚待進一步表徵。
+**描述：** 多數配方在較高設定溫度下呈現較低的產率；不同配方的降幅並不完全一致。RT 超過 100% 的原表數值保留，不擅自更改。C12 `1:2`／300°C 原始起始稱量與其他若干 `1:2` 條件不同，比較時應特別留意。
 
-## 初步抗菌效果：平板菌落數
+## 第二層：多變因統計模型（Multiple-Predictor Models）
 
-```{r colony-table}
-colonies %>%
-  filter(material == "C9_K_1to1") %>%
-  arrange(species, temp_c, concentration_ug_ml) %>%
-  knitr::kable(caption = "Plate-count records for C9:κ-carrageenan = 1:1")
+為了區分溫度、配方及材料系列的關聯，採用相同的完整配比組合 `1:0`、`1:1`、`1:2`，以及**確實加熱**的 150、200、250、300°C 條件。此篩選得到 2 個材料系列 × 3 個配比 × 4 個溫度 = **24 筆不同條件**；純 κ-卡拉膠組與 RT 對照保留在前節圖表，但不混入此線性溫度模型。
+
+```{r yield-model-data}
+yield_model_data <- materials %>%
+  filter(as.character(ratio) %in% c("1:0","1:1","1:2"),
+         temp_c %in% c(150,200,250,300)) %>%
+  mutate(ratio=factor(as.character(ratio),levels=c("1:0","1:1","1:2")),
+         temp50=(temp_c-150)/50)
+stopifnot(nrow(yield_model_data)==24)
 ```
 
-```{r colony-plot, fig.cap="Figure 4. Observed colony counts for C9:κ-carrageenan (1:1); counts are not independent replicates."}
-colonies %>%
-  filter(material == "C9_K_1to1") %>%
-  ggplot(aes(x = factor(concentration_ug_ml, levels = c(1, 10, 100)),
-             y = colony_count,
-             fill = factor(temp_c, levels = c(25, 150, 200, 300)))) +
-  geom_col(position = position_dodge(width = 0.75), width = 0.65) +
-  geom_text(aes(label = colony_count),
-            position = position_dodge(width = 0.75), vjust = -0.35, size = 3) +
-  facet_wrap(~ species) +
-  scale_y_continuous(expand = expansion(mult = c(0, 0.20))) +
-  scale_fill_manual(values = temp_cols) +
-  theme_bw(base_size = 11, base_family = "Times New Roman") +
-  labs(title = "C9:κ-carrageenan (1:1): plate-count observations",
-       x = "Treatment concentration (µg/mL)",
-       y = "Colony count", fill = "Temperature (°C)")
+統計模型按複雜度遞增：
+
+- **Model 1（溫度）：** `Yield ~ Temperature + Series`，先描述溫度的線性關聯，並控制 C9/C12 系列。
+- **Model 2（溫度＋配比）：** 再加入 `Ratio` 主效應。
+- **Model 3（交互作用）：** 再加入 `Temperature × Ratio`，允許各配比擁有不同的溫度斜率。
+
+```{r model-progression}
+fit_1 <- lm(yield_pct ~ temp50 + series, data=yield_model_data)
+fit_2 <- lm(yield_pct ~ temp50 + series + ratio, data=yield_model_data)
+fit_3 <- lm(yield_pct ~ temp50 * ratio + series, data=yield_model_data)
+
+model_metrics <- function(m, name) {
+  data.frame(model=name, n_conditions=nobs(m),
+             residual_df=df.residual(m),
+             R_squared=summary(m)$r.squared,
+             adj_R_squared=summary(m)$adj.r.squared,
+             RMSE=sqrt(mean(residuals(m)^2)))
+}
+model_table <- bind_rows(
+  model_metrics(fit_1,"1. Temperature + series"),
+  model_metrics(fit_2,"2. + composition"),
+  model_metrics(fit_3,"3. + temperature × composition"))
+knitr::kable(model_table,digits=3,
+             caption="In-sample exploratory linear-model comparison (24 distinct conditions)")
 ```
 
-在已測試的 C9:κ `1:1` 條件中，*E. coli* 的 150°C 樣品在 10 與 100 µg/mL 未觀察到菌落；*S. aureus* 在 RT 與 150°C、已測的三個濃度均未觀察到菌落。這些是**本次平板記錄**，不能據此認定正式 MIC、完全殺菌或統計顯著差異。
+R²、校正 R² 與 RMSE 呈現不同模型對**現有條件值**的描述能力。R² 較高不等於已確認因果關係，也不保證對新實驗的預測效果。模型假設溫度與產率之間可用直線趨勢近似，因此需要檢視殘差。
 
-## κ-卡拉膠單獨組：檢查結果的一致性
+## 第三層：交互作用檢驗（Temperature × Composition）
 
-```{r k-only-plot, fig.cap="Figure 5. κ-Carrageenan-only colony counts across treatment concentrations."}
-colonies %>%
-  filter(material == "K_only") %>%
-  ggplot(aes(x = factor(concentration_ug_ml, levels = c(1, 10, 100)),
-             y = colony_count,
-             fill = factor(temp_c, levels = c(25, 150, 200, 300)))) +
-  geom_col(position = position_dodge(width = 0.8), width = 0.7) +
-  facet_wrap(~ species, ncol = 2) +
-  scale_fill_manual(values = temp_cols, drop = FALSE) +
-  scale_y_continuous(expand = expansion(mult = c(0, 0.08))) +
-  theme_bw(base_size = 11, base_family = "Times New Roman") +
-  labs(title = "κ-Carrageenan only: plate-count results",
-       x = "Treatment concentration (µg/mL)",
-       y = "Colony count", fill = "Temperature (°C)")
+`temp50 * ratio` 在 R 公式中等價於 `temp50 + ratio + temp50:ratio`。最後一項讓不同配比的溫度斜率不同；這是交互作用的統計定義。[3, 4]
+
+```{r model-comparison}
+knitr::kable(as.data.frame(anova(fit_1,fit_2,fit_3)),digits=4,
+             caption="Nested-model F comparisons under linear-model assumptions; exploratory only")
+knitr::kable(as.data.frame(coef(summary(fit_3))),digits=4,
+             caption="Linear-model coefficients for temperature × ratio; reference ratio = 1:0")
 ```
 
-κ-卡拉膠單獨組的數值未呈現穩定的濃度依賴趨勢。本研究不以單一低菌落組別推論其抗菌效果。
+**檢驗解讀界線：** 上述 F 值與 p 值是**在模型誤差獨立、分布及線性結構等假設成立時**的數學結果；資料尚未提供足以驗證同條件獨立重複的資訊，因此不將其當成已驗證的實驗顯著性結論。每個條件只有一個彙整值時，無法將純實驗誤差與模型缺乏適合度清楚分開。這裡的檢驗用途是呈現統計課的模型比較步驟，而不是宣稱證實碳化效果或協同作用。
 
-# 討論與侷限（Discussion & Limitations）
+```{r interaction-difference, fig.cap="Figure 3. Change in yield from 150°C to 300°C within each measured series–ratio combination. Bars quantify observed differences, not repeated-measure estimates."}
+delta_yield <- yield_model_data %>%
+  filter(temp_c %in% c(150,300)) %>%
+  select(series,ratio,temp_c,yield_pct) %>%
+  pivot_wider(names_from=temp_c,values_from=yield_pct,names_prefix="temp_") %>%
+  mutate(delta_yield_pp=temp_300-temp_150)
 
-1. 產率及上清液固形物濃度會受到起始組成、熱處理及分離回收程序影響；材料是否形成、奈米尺度、表面官能基等，仍需材料表徵確認。
-2. C12 `1:2`／300°C 的起始稱量與部分其他 `1:2` 條件不同，因此其產率比較需謹慎。
-3. `0:1` 為純 κ-卡拉膠組；其上清液濃度有時偏高，可能包含未反應的可溶性物質。
-4. 目前資料以各組條件的彙整值為主，**沒有足夠資訊確認同一條件下獨立重複數**；故不進行 t-test、ANOVA 或正式劑量反應擬合。探索性 Spearman 置換檢驗的 p 值仰賴觀測獨立與可交換性，不能代替具備實驗重複的正式推論；本次 14 項檢定經 Holm 校正後皆未達 0.05。
-5. 部分平板結果有潛力，但缺乏完整一致的對照與重複；OD600 亦有不一致觀察，因此本報告不以 OD600 作為主要定量依據。
+ggplot(delta_yield,aes(x=ratio,y=delta_yield_pp,fill=ratio)) +
+  geom_col(width=.65) +
+  facet_wrap(~series) +
+  scale_fill_manual(values=ratio_cols,drop=FALSE) +
+  theme_bw(base_size=11,base_family="Times New Roman") +
+  labs(title="Observed 150–300°C yield differences",
+       x="Precursor ratio", y="Yield change (percentage points)", fill="Precursor ratio")
+```
+
+此圖以每組 300°C 產率減去 150°C 產率，直觀顯示各配比的降幅是否不同。它是交互作用的**觀察性描述**；正式檢定仍依上面的模型與其假設進行。
+
+```{r model-diagnostics, fig.cap="Figure 4. Residuals versus fitted values for the exploratory temperature × composition model."}
+model_diagnostics <- data.frame(fitted=fitted(fit_3), residual=residuals(fit_3),
+                                series=yield_model_data$series)
+ggplot(model_diagnostics,aes(x=fitted,y=residual,color=series)) +
+  geom_point(size=2.5,alpha=.85) +
+  scale_color_manual(values=series_cols) +
+  theme_bw(base_size=11,base_family="Times New Roman") +
+  labs(title="Residual check for interaction model",
+       x="Fitted yield (%)",y="Residual (percentage points)",color="Series")
+```
+
+# 菌落數：分層比較與計數模型（Colony Counts）
+
+## 菌落資料的可比範圍（Comparable Conditions）
+
+資料中 `K_only` 為 **0:1 純 κ-卡拉膠**；`C9_K_1to1` 為 **C9:κ = 1:1**。兩組都有 RT 與 150°C、兩菌種及 1、10、100 µg/mL 的紀錄；K-only 額外有 200°C、300°C。**不存在完整的 `1:0`、`1:2` 菌落計數資料，也沒有 C12 菌落計數資料**，因此不能對全配比／全溫度的菌落數估計完整交互作用。
+
+```{r colony-comparable}
+common_colonies <- colonies %>%
+  filter(material %in% c("K_only","C9_K_1to1"), temp_c %in% c(25,150)) %>%
+  mutate(material_label=factor(material,
+    levels=c("K_only","C9_K_1to1"),
+    labels=c("κ only (0:1)","C9:κ (1:1)")),
+    temperature=factor(temp_c,levels=c(25,150),labels=c("RT","150")),
+    log10_dose=log10(concentration_ug_ml),
+    species=factor(species))
+stopifnot(nrow(common_colonies)==24)
+common_colonies %>%
+  count(species,material_label,temperature) %>%
+  knitr::kable(caption="Available colony-count records at matched material × temperature conditions")
+```
+
+## 菌落數的分組柱狀圖（Count Visualization）
+
+```{r colony-bars, fig.height=6.8, fig.cap="Figure 5. Observed colony counts for the two measured formulations at RT and 150°C, compared at the same organism and treatment dose."}
+ggplot(common_colonies,aes(x=temperature,y=colony_count,fill=material_label)) +
+  geom_col(position=position_dodge(width=.8),width=.7) +
+  facet_grid(species~dose_f,labeller=labeller(dose_f=function(x) paste0(x," µg/mL"))) +
+  scale_fill_manual(values=c("κ only (0:1)"="#9571D6",
+                             "C9:κ (1:1)"="#38A875")) +
+  scale_y_continuous(limits=c(0,NA),expand=expansion(mult=c(0,.07))) +
+  theme_bw(base_size=11,base_family="Times New Roman") +
+  labs(title="Matched-condition colony-count observations",
+       x="Temperature (°C; RT = unheated)",y="Colony count",fill="Material")
+```
+
+菌落數為觀察計數，**不能直接當作存活率、抑菌率或 MIC**。原始研究紀錄曾提到 PB 與 GA250 對照，但這兩份 CSV 未提供完整、可與全部測試條件配對的對照與重複欄位，因此此處不計算抑菌率或宣稱完全殺菌。
+
+```{r k-only-bars, fig.cap="Figure 6. κ-Carrageenan-only observed colony counts for the recorded temperature settings and treatment concentrations."}
+colonies %>% filter(material=="K_only") %>%
+  ggplot(aes(x=dose_f,y=colony_count,fill=factor(temp_c))) +
+  geom_col(position=position_dodge(width=.8),width=.72) +
+  facet_wrap(~species,ncol=2) +
+  scale_fill_manual(values=temp_cols) +
+  scale_y_continuous(limits=c(0,NA),expand=expansion(mult=c(0,.08))) +
+  theme_bw(base_size=11,base_family="Times New Roman") +
+  labs(title="κ-Carrageenan-only observations",
+       x="Treatment concentration (µg/mL)",y="Colony count",
+       fill="Temperature (°C)")
+```
+
+## 計數資料的探索性模型（Exploratory Count Model）
+
+因菌落數為非負整數，可用計數型廣義線性模型練習統計建模。下列示範以**同時具備兩種配方的 RT／150°C**資料，逐步增加材料、溫度、處理濃度及菌種，再加入材料 × 溫度交互作用。使用 `quasipoisson()` 是為了允許計數變異高於 Poisson 均值的情況；它不會補足實驗重複資料。[5]
+
+```{r colony-models}
+count_add <- glm(colony_count ~ material_label + temperature + log10_dose + species,
+                 family=quasipoisson(link="log"),data=common_colonies)
+count_inter <- glm(colony_count ~ material_label * temperature + log10_dose + species,
+                   family=quasipoisson(link="log"),data=common_colonies)
+
+dispersion <- sum(residuals(count_inter,type="pearson")^2)/df.residual(count_inter)
+knitr::kable(data.frame(model=c("Main effects", "Material × temperature"),
+                        n_conditions=c(nobs(count_add),nobs(count_inter)),
+                        residual_df=c(df.residual(count_add),df.residual(count_inter))),
+             caption="Count-model design summary (different conditions, not biological replicates)")
+knitr::kable(as.data.frame(anova(count_add,count_inter,test="F")),digits=4,
+             caption="Exploratory quasipoisson interaction-model comparison; assumptions and independence unverified")
+cat("Estimated Pearson dispersion (interaction model): ",round(dispersion,2))
+```
+
+**限制：** 即使 R 可以計算模型係數、F 值與 p 值，這些數字仍取決於樣本獨立性、模型形式與適當對照。此資料每個條件僅有一筆彙整計數且零值較多，不能把模型 p 值視為可靠的實驗證據。尤其因 `C9_K_1to1` 只有 RT 與 150°C，無法推論它在 200°C、300°C 或其他配比下的抗菌交互作用。
+
+# 綜合解讀與限制（Interpretation & Limitations）
+
+1. **產率：** 溫度、配比與材料系列的多變因模型可以量化現有條件之間的差異；加入溫度 × 配比交互項後，可以檢查不同配比的溫度斜率是否一致。但目前仍缺乏可確認的同條件獨立重複與隨機化資訊。
+2. **菌落數：** 可以比較已實測的相同菌種、溫度與處理濃度；菌種、處理濃度與材料比例必須分別列出。菌落數沒有覆蓋全部配比與溫度，不可做完整雙因素實驗推論。
+3. **實驗解釋：** RT 為未加熱對照；現有資料不證明每個設定溫度均已形成同等性質的碳材料。未取得完整材料表徵、菌落對照及重複前，不宣稱正式 MIC、協同作用或因果關係。
+4. **資料完整性：** C12 `1:2`／300°C 的起始稱量與其他部分 `1:2` 條件不同；超過 100% 的 RT 產率保留作為原始紀錄而不自行修飾。
+5. **進一步檢驗：** 後續如能取得每一組條件的獨立重複、原始菌落對照與實驗批次資訊，即可重新評估正式雙因素 ANOVA、適當的計數回歸、交互作用及多重比較分析。
 
 # 結論（Conclusion）
 
-以 R Markdown 將 **35 組材料定量條件**及 **36 筆平板菌落計數**整理為可追蹤的 CSV 表格，使用 `dplyr`、`tidyr` 進行整理與摘要，並以 `ggplot2` 繪製比較圖。主要描述性結果包括：產率整體隨熱處理溫度上升而降低；C9、C12 的 `1:2` 組皆在 150°C 達到最高上清液固形物濃度；C9:κ `1:1` 的部分平板記錄呈現初步抗菌潛力。另以 Spearman 等級相關和全排列置換檢驗探索溫度趨勢；14 項檢驗經 Holm 校正後皆未達 0.05，且缺乏完整重複與交換性資訊，因此僅作探索性呈現。後續應建立完整獨立重複與材料表徵後再進行正式推論。
+本報告以 R 將 **35 筆材料產率條件**與 **36 筆菌落計數條件**建立可追蹤的分析資料，並按照單變因描述、多變因模型及交互作用模型的順序進行統計分析。產率採用溫度、配比與材料系列的線性模型，搭配原始柱狀圖及斜率差異的觀察；菌落數依可比條件進行分組圖與計數型模型示範。現有模型具有課堂統計分析與探索用途，但由於缺乏已驗證的獨立重複，結論仍應限制於**目前實測條件及模型假設**。
 
-# 資料來源（Data Provenance）
+# 參考文獻及連結（References & Links）
 
-- 個人／實驗室研究紀錄整理簡報：`材料合成_定量_抑菌_重整版_v2.pptx`（數值表）。
-- 同一研究之《生命科學研究書面報告》與英文版學術海報（實驗設計、解釋與局限）。
-- 期末報告 R Markdown 技術結構參考授課教師提供之 `RMD_Github.zip` 范例。
+1. Gatadi, S., Lakshmi, T. V., & Nanduri, S. (2019). *4(3H)-Quinazolinone derivatives: Promising antibacterial drug leads*. European Journal of Medicinal Chemistry, 170, 157–172. [https://doi.org/10.1016/j.ejmech.2019.03.018](https://doi.org/10.1016/j.ejmech.2019.03.018)
+2. Jiang, J.-L., Zhang, W.-Z., Ni, W.-X., & Shao, J.-W. (2021). *Insight on structure-property relationships of carrageenan from marine red algal: A review*. Carbohydrate Polymers, 257, 117642. [https://doi.org/10.1016/j.carbpol.2021.117642](https://doi.org/10.1016/j.carbpol.2021.117642)
+3. R Core Team. *R: Model Formulae*. R Documentation. [https://stat.ethz.ch/R-manual/R-devel/library/stats/html/formula.html](https://stat.ethz.ch/R-manual/R-devel/library/stats/html/formula.html)
+4. R Core Team. *R: ANOVA for Linear Model Fits*. R Documentation. [https://stat.ethz.ch/R-manual/R-devel/library/stats/html/anova.lm.html](https://stat.ethz.ch/R-manual/R-devel/library/stats/html/anova.lm.html)
+5. R Core Team. *R: Analysis of Deviance for Generalized Linear Model Fits*. R Documentation. [https://stat.ethz.ch/R-manual/R-devel/library/stats/html/anova.glm.html](https://stat.ethz.ch/R-manual/R-devel/library/stats/html/anova.glm.html)
+6. ggplot2. *Bar charts — geom_bar / geom_col*. [https://ggplot2.tidyverse.org/reference/geom_bar.html](https://ggplot2.tidyverse.org/reference/geom_bar.html)
+7. NIST/SEMATECH. *Engineering Statistics Handbook: How to Model DOE Data*. [https://itl.nist.gov/div898/handbook/pri/section4/pri43.htm](https://itl.nist.gov/div898/handbook/pri/section4/pri43.htm)
 
-> 本報告資料為未發表研究紀錄；未經授權請勿公開散布原始數據。程式可在 RStudio 使用 **Knit → Knit to HTML** 執行與重新產生圖表。
+**實驗資料來源：** 個人／實驗室原始記錄整理為 `data/material_quantification.csv` 及 `data/antibacterial_plate_counts.csv`。兩份 CSV 為尚未發表的研究紀錄；公開前應依實驗室或指導教授授權規範處理。本報告的公開學術文獻與官方統計文件均附直接連結。
