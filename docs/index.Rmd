@@ -45,7 +45,7 @@ C9/C12 材料系列、菌種與抗菌處理濃度也會影響比較，因此另�
 # 研究設計與示意圖（Research Design & Schematic）
 
 ```{r research-schematic, echo=FALSE, out.width="100%", fig.cap="Figure 1. 專題研究整體示意：含三唑結構之喹唑啉酮衍生物系列與 κ-卡拉膠、材料製備與表徵、及生物功能評估。來源：既有階段性研究成果報告之研究示意圖。"}
-knitr::include_graphics("assets/research_schematic.png")
+knitr::include_graphics("研究示意图.png")
 ```
 
 此圖呈現**整個專題研究的材料與生物功能架構**；圖中 C6COOH、C9COOH 及材料機制／生醫應用部分屬研究規劃或待驗證方向。**本次統計分析的實測資料範圍**限於 C9／C12 的產率紀錄，以及 C9:κ＝1:1 和 κ-卡拉膠單獨組之部分菌落計數。
