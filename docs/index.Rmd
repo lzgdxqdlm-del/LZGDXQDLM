@@ -1,8 +1,7 @@
 ---
-title: "喹唑啉酮衍生材料：熱處理溫度與 κ-卡拉膠配比對產率及菌落數的影響"
-subtitle: "Effects of Heat-Treatment Temperature and κ-Carrageenan Ratio on Yield and Colony Counts of Quinazolinone-Derived Materials"
-author: "朱銳怡（Rui-Yi Zhu）｜國立臺灣海洋大學 生命科學系"
-date: "2026-11-27"
+title: "含三唑結構之喹唑啉酮衍生材料：熱處理條件、配比與產率及菌落數分析"
+subtitle: "Yield and Colony-Count Analysis of Triazole-Containing Quinazolinone/κ-Carrageenan-Derived Materials"
+author: "朱銳怡（Rui-Yi Zhu）｜國立臺灣海洋大學 生命科學暨生物科技學系"
 output:
   html_document:
     toc: true
@@ -30,52 +29,26 @@ knitr::opts_chunk$set(echo=TRUE, message=FALSE, warning=FALSE,
                       fig.width=9, fig.height=5.2, fig.align="center")
 ```
 
+**指導教授：黃志清 教授**
+
 # 研究背景與研究問題（Background & Research Questions）
 
-喹唑啉-4(3H)-酮衍生物為具有抗菌研究潛力的含氮雜環化合物；海洋來源的 κ-卡拉膠（κ-carrageenan）則為硫酸化多醣，其結構與理化性質已有文獻整理 [1, 2]。本研究整理 **C9、C12 與 κ-卡拉膠**在不同配比及熱處理條件下的既有實驗紀錄，使用 R 建立由**單一變因 → 多變因 → 交互作用**逐步深入的分析流程。
+本專題研究以含三唑結構之喹唑啉-4(3H)-酮衍生物系列與海洋來源硫酸化多醣 κ-卡拉膠（κ-carrageenan）為材料體系，探討前驅物組成、熱處理、材料性質與抗菌表現的關聯 [1, 2]。前期已取得 C9、C12 系列之材料製備與部分抗菌記錄；含羧基衍生物 C6COOH、C9COOH 為後續規劃的比較對象。**本次程式設計報告僅使用目前可核對的 C9/C12 產率與選定樣品平板菌落數**，不將後續規劃視為已完成的測定。
 
 **主要自變因（explanatory variables）**為熱處理／碳化設定溫度，以及前驅物中 κ-卡拉膠的質量配比。**主要反應變數（response variables）**僅保留以下兩項：
 
 1. **產率（Yield, %）**：依實驗原始稱量表記錄，計算為處理後固體質量／起始材料質量 × 100%。
 2. **平板菌落數（Colony count）**：不同材料、溫度、處理濃度與菌種下的觀察計數。
 
-C9/C12 材料系列、菌種與抗菌處理濃度也會影響比較，因此另列為分析因素。**本報告不以「上清液凍乾固形物濃度」作為主要結果**。
+C9/C12 材料系列、菌種與抗菌處理濃度也會影響比較，因此另列為分析因素。本次統計結果以產率與菌落數為主。
 
 # 研究設計與示意圖（Research Design & Schematic）
 
-```{r research-schematic, echo=FALSE, fig.height=3.6, fig.cap="Figure 1. Experimental design and two principal outcomes. The plate-count dataset contains only selected formulations and conditions."}
-# Diagram constructed from the recorded workflow, using base R grid graphics.
-# Plate counting was performed only for selected combinations, not all yield samples.
-library(grid)
-grid.newpage()
-box_at <- function(x, y, w, h, title, subtitle, fill="#F5F7FA") {
-  grid.roundrect(x=unit(x,"npc"), y=unit(y,"npc"),
-                 width=unit(w,"npc"), height=unit(h,"npc"),
-                 r=unit(0.1,"snpc"),
-                 gp=gpar(fill=fill, col="#A7ADB5", lwd=1.2))
-  grid.text(title, x=unit(x,"npc"), y=unit(y+0.049,"npc"),
-            gp=gpar(fontsize=10, fontface="bold", col="#232A33"))
-  grid.text(subtitle, x=unit(x,"npc"), y=unit(y-0.042,"npc"),
-            gp=gpar(fontsize=8, col="#464E56"))
-}
-arr <- function(x0,y0,x1,y1) {
-  grid.lines(x=unit(c(x0,x1),"npc"), y=unit(c(y0,y1),"npc"),
-    arrow=arrow(type="closed",length=unit(0.15,"cm")),
-    gp=gpar(col="#687383", lwd=1.5))
-}
-box_at(.14,.70,.22,.25,"Precursors","C9 or C12 + κ-carrageenan")
-box_at(.42,.70,.23,.25,"Composition","1:0 / 1:1 / 1:2; κ only")
-box_at(.70,.70,.23,.25,"Temperature","RT / 150 / 200 / 250 / 300°C")
-arr(.25,.70,.305,.70); arr(.535,.70,.58,.70)
-box_at(.70,.29,.24,.23,"Yield (%)","Post-treatment / initial mass",fill="#EDF3FE")
-box_at(.30,.29,.30,.23,"Selected plate tests","C9:κ 1:1 and κ only",fill="#EFF8F2")
-box_at(.91,.29,.15,.23,"Colony count","E. coli / S. aureus",fill="#FFF2F0")
-arr(.70,.575,.70,.415)
-arr(.59,.29,.79,.29)
-grid.text("Plate data: 1 / 10 / 100 µg/mL; subset of temperature settings",
-          x=unit(.37,"npc"),y=unit(.095,"npc"),
-          gp=gpar(fontsize=8.2,col="#464E56"))
+```{r research-schematic, echo=FALSE, out.width="100%", fig.cap="Figure 1. 專題研究整體示意：含三唑結構之喹唑啉酮衍生物系列與 κ-卡拉膠、材料製備與表徵、及生物功能評估。來源：既有階段性研究成果報告之研究示意圖。"}
+knitr::include_graphics("assets/research_schematic.png")
 ```
+
+此圖呈現**整個專題研究的材料與生物功能架構**；圖中 C6COOH、C9COOH 及材料機制／生醫應用部分屬研究規劃或待驗證方向。**本次統計分析的實測資料範圍**限於 C9／C12 的產率紀錄，以及 C9:κ＝1:1 和 κ-卡拉膠單獨組之部分菌落計數。
 
 **配方定義：** `1:0` 代表不含 κ-卡拉膠；`1:1` 與 `1:2` 分別為衍生物與 κ-卡拉膠的質量比；`0:1` 為 κ-卡拉膠單獨組。**RT（約 25°C）為未加熱條件**，不應視為 25°C 碳化。加熱處理時間為 3 小時。產率以加熱（或未加熱對照）後的稱量結果記錄；菌落資料僅涵蓋部分選定的材料及處理條件。
 
@@ -123,9 +96,9 @@ colonies %>% count(species, material, name="n_recorded_conditions") %>%
 
 **資料結構限制：** 產率有 **35 筆條件值**（C9 的 4 種配比、C12 的 3 種配比，各 5 個溫度條件）；菌落數有 **36 筆條件值**。目前無法由這兩個 CSV 確定相同條件的獨立實驗重複、隨機化或區塊資訊。以下分析會區分**觀察值描述、模型擬合與正式統計推論**。不將不同溫度或不同濃度誤當成同條件的生物重複。
 
-# 產率：從單變因到交互作用（Yield: Main Effects to Interaction）
+# 產率與材料製備條件（Yield and Preparation Conditions）
 
-## 第一層：單變因與描述統計（One-Factor Description）
+## 不同溫度與配比的產率觀察（Observed Yield）
 
 先依實際配方與溫度呈現單筆產率，不先將不同配方加總成「重複」。用柱狀圖比較設定溫度下的原始觀察值。
 
@@ -153,7 +126,7 @@ materials %>%
 
 **描述：** 多數配方在較高設定溫度下呈現較低的產率；不同配方的降幅並不完全一致。RT 超過 100% 的原表數值保留，不擅自更改。C12 `1:2`／300°C 原始起始稱量與其他若干 `1:2` 條件不同，比較時應特別留意。
 
-## 第二層：多變因統計模型（Multiple-Predictor Models）
+## 溫度、材料系列與配比的關聯（Temperature, Series, and Composition）
 
 為了區分溫度、配方及材料系列的關聯，採用相同的完整配比組合 `1:0`、`1:1`、`1:2`，以及**確實加熱**的 150、200、250、300°C 條件。此篩選得到 2 個材料系列 × 3 個配比 × 4 個溫度 = **24 筆不同條件**；純 κ-卡拉膠組與 RT 對照保留在前節圖表，但不混入此線性溫度模型。
 
@@ -166,11 +139,7 @@ yield_model_data <- materials %>%
 stopifnot(nrow(yield_model_data)==24)
 ```
 
-統計模型按複雜度遞增：
-
-- **Model 1（溫度）：** `Yield ~ Temperature + Series`，先描述溫度的線性關聯，並控制 C9/C12 系列。
-- **Model 2（溫度＋配比）：** 再加入 `Ratio` 主效應。
-- **Model 3（交互作用）：** 再加入 `Temperature × Ratio`，允許各配比擁有不同的溫度斜率。
+為評估不同材料條件與產率的關聯，模型同時納入溫度、材料系列與配比，並檢查溫度對產率的關聯是否因配比而異。以下比較包含各項解釋變數的模型，並檢視增加交互項後的擬合變化。
 
 ```{r model-progression}
 fit_1 <- lm(yield_pct ~ temp50 + series, data=yield_model_data)
@@ -185,16 +154,16 @@ model_metrics <- function(m, name) {
              RMSE=sqrt(mean(residuals(m)^2)))
 }
 model_table <- bind_rows(
-  model_metrics(fit_1,"1. Temperature + series"),
-  model_metrics(fit_2,"2. + composition"),
-  model_metrics(fit_3,"3. + temperature × composition"))
+  model_metrics(fit_1,"Temperature + series"),
+  model_metrics(fit_2,"Temperature + series + ratio"),
+  model_metrics(fit_3,"Temperature × ratio + series"))
 knitr::kable(model_table,digits=3,
-             caption="In-sample exploratory linear-model comparison (24 distinct conditions)")
+             caption="Exploratory models fitted to 24 measured conditions")
 ```
 
 R²、校正 R² 與 RMSE 呈現不同模型對**現有條件值**的描述能力。R² 較高不等於已確認因果關係，也不保證對新實驗的預測效果。模型假設溫度與產率之間可用直線趨勢近似，因此需要檢視殘差。
 
-## 第三層：交互作用檢驗（Temperature × Composition）
+## 溫度與配比的交互作用（Temperature × Composition）
 
 `temp50 * ratio` 在 R 公式中等價於 `temp50 + ratio + temp50:ratio`。最後一項讓不同配比的溫度斜率不同；這是交互作用的統計定義。[3, 4]
 
@@ -238,7 +207,7 @@ ggplot(model_diagnostics,aes(x=fitted,y=residual,color=series)) +
 
 # 菌落數：分層比較與計數模型（Colony Counts）
 
-## 菌落資料的可比範圍（Comparable Conditions）
+## 菌落資料的可比條件（Comparable Conditions）
 
 資料中 `K_only` 為 **0:1 純 κ-卡拉膠**；`C9_K_1to1` 為 **C9:κ = 1:1**。兩組都有 RT 與 150°C、兩菌種及 1、10、100 µg/mL 的紀錄；K-only 額外有 200°C、300°C。**不存在完整的 `1:0`、`1:2` 菌落計數資料，也沒有 C12 菌落計數資料**，因此不能對全配比／全溫度的菌落數估計完整交互作用。
 
@@ -257,7 +226,7 @@ common_colonies %>%
   knitr::kable(caption="Available colony-count records at matched material × temperature conditions")
 ```
 
-## 菌落數的分組柱狀圖（Count Visualization）
+## 菌落數觀察（Colony-Count Observations）
 
 ```{r colony-bars, fig.height=6.8, fig.cap="Figure 5. Observed colony counts for the two measured formulations at RT and 150°C, compared at the same organism and treatment dose."}
 ggplot(common_colonies,aes(x=temperature,y=colony_count,fill=material_label)) +
@@ -286,7 +255,7 @@ colonies %>% filter(material=="K_only") %>%
        fill="Temperature (°C)")
 ```
 
-## 計數資料的探索性模型（Exploratory Count Model）
+## 菌落數與材料、溫度的關聯（Count Model）
 
 因菌落數為非負整數，可用計數型廣義線性模型練習統計建模。下列示範以**同時具備兩種配方的 RT／150°C**資料，逐步增加材料、溫度、處理濃度及菌種，再加入材料 × 溫度交互作用。使用 `quasipoisson()` 是為了允許計數變異高於 Poisson 均值的情況；它不會補足實驗重複資料。[5]
 
@@ -318,7 +287,7 @@ cat("Estimated Pearson dispersion (interaction model): ",round(dispersion,2))
 
 # 結論（Conclusion）
 
-本報告以 R 將 **35 筆材料產率條件**與 **36 筆菌落計數條件**建立可追蹤的分析資料，並按照單變因描述、多變因模型及交互作用模型的順序進行統計分析。產率採用溫度、配比與材料系列的線性模型，搭配原始柱狀圖及斜率差異的觀察；菌落數依可比條件進行分組圖與計數型模型示範。現有模型具有課堂統計分析與探索用途，但由於缺乏已驗證的獨立重複，結論仍應限制於**目前實測條件及模型假設**。
+本報告以 R 整理 **35 筆材料產率條件**與 **36 筆菌落計數條件**，分析溫度、配比與材料系列對現有產率觀察值的關聯，並檢視溫度與配比的交互作用。產率採用溫度、配比與材料系列的線性模型，搭配原始柱狀圖及斜率差異的觀察；菌落數依可比條件進行分組圖與計數型模型示範。現有模型具有課堂統計分析與探索用途，但由於缺乏已驗證的獨立重複，結論仍應限制於**目前實測條件及模型假設**。
 
 # 參考文獻及連結（References & Links）
 
